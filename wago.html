@@ -62,11 +62,10 @@ if(new URLSearchParams(location.search).has('diapo'))document.body.classList.add
 const W=[
  {id:'w11',a:0.2,b:1,e:1,nom:'Vert',c:'#2f9f7b',n:1,r:1.2,note:'Petites marques sur le fil, illisibles sur la vidéo.'},
  {id:'w12',a:0.27,b:1,e:2,nom:'Vert',c:'#2f9f7b',n:1,r:1.4,f:'Inter porte',note:'Inscription INTER PORTE lue sur le fil.'},
- {id:'w13',a:0.34,b:1,e:3,nom:'Bordeaux',c:'#7b2b3b',n:2,r:.85,note:'Deux fils dans la même entrée.'},
+ {id:'w13',a:0.34,b:1,e:3,nom:'Noir',c:'#1d1d1f',n:2,r:.85,note:'Deux fils dans la même entrée.'},
  {id:'w21',a:0.42,b:2,e:1,nom:'Rouge (gros)',c:'#b12c3c',n:1,r:1.5,note:'Pris dans le ruban noir avec les autres fils du WAGO 2.'},
  {id:'w22',a:0.5,b:2,e:2,nom:'Orange',c:'#dc8c34',n:1,r:1.5,note:'Pris dans le ruban noir avec les autres fils du WAGO 2.'},
- {id:'w23r',a:0.42,b:2,e:3,nom:'Rouge fin',c:'#b12c3c',n:1,r:.95,note:'Même entrée que le rouge et noir.'},
- {id:'w23n',a:0.34,b:2,e:3,nom:'Rouge et noir',c:'#7b2b3b',n:1,r:.7,note:'Fil bicolore ou petit câble double, à vérifier. Même entrée que le rouge fin.'},
+ {id:'w23r',a:0.42,b:2,e:3,nom:'Rouge',c:'#b12c3c',n:2,r:.95,note:'Deux fils dans la même entrée.'},
  {id:'w32',a:0.26,b:3,e:2,nom:'Noir',c:'#1d1d1f',n:1,r:1.4,note:'Pris dans un ruban noir avec le gris.'},
  {id:'w33',a:0.18,b:3,e:3,nom:'Gris',c:'#9aa7af',n:1,r:1.2,note:'Pris dans un ruban noir avec le noir.'}
 ];
@@ -154,8 +153,7 @@ tube(G('w13'),part(-16.1,[-16,28,5.5],[-14.6,42,6],[-9.8,58,4.6],[-5.6,74,1.6]))
 tube(G('w21'),part(-6,[-8,26,6],[-6.5,38,7],[-3.8,48,6.8],[-2,58,6],[.6,74,2]));
 tube(G('w22'),part(0,[-1.5,26,5],[-3,38,5.2],[-2.6,48,4.2],[-.9,58,3.6],[1.8,74,-.4]));
 tube(G('w23r'),part(4.9,[2.5,26,6.5],[.2,38,7.3],[-1.1,48,7.2],[.5,58,6.4],[3.4,74,2.4]));
-{const p=d=>part(6.8+d,[4.6+d,26,6],[1.8+d,38,6],[-.2+d,48,5],[1.3+d,58,4.4],[4.2+d,74,.6]);
- const w=G('w23n');tube(w,p(1.35));tube({...w,c:'#1d1d1f',curve:1},p(0));const m=hits[hits.length-1];m.userData.w=w;w.mesh.push(m)}
+tube(G('w23r'),part(7,[5,26,6],[2.5,38,6],[.6,48,5],[2.1,58,4.4],[5,74,.6]));
 tube(G('w32'),part(23,[21,22,5],[15,32,6],[9.4,42,5.5],[6.6,56,3.5],[7.2,74,.4]));
 tube(G('w33'),part(29,[25,22,4.4],[16.6,33,4.2],[10.4,43,3.4],[8.2,56,1.2],[9.2,74,-1.6]));
 // Rubans noirs
