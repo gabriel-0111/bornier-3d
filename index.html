@@ -46,8 +46,8 @@ h2{font-size:17px;margin:20px 0 2px;padding-top:12px;border-top:2px solid var(--
 </section>
 <aside>
   <h1>Bornier du panneau de commande</h1>
-  <p>Couleurs et branchements relevés sur la vidéo, à 24:12 et 25:36. Cliquez sur un fil pour l'isoler. Écrivez sa fonction : elle s'affiche sur le modèle et reste enregistrée dans ce navigateur.</p>
-  <p><b>Fonctions à confirmer.</b> Aucune n'a été déduite de la couleur. Coupez l'alimentation et contrôlez chaque fil avant tout branchement.</p>
+  <p>Couleurs et branchements relevés sur les vidéos 2 et 3. Cliquez sur un fil pour l'isoler. Écrivez sa fonction : elle s'affiche sur le modèle et reste enregistrée dans ce navigateur.</p>
+  <p><b>Fonctions encore incomplètes.</b> Celles indiquées viennent des inscriptions sur les fils ou de l'installateur, jamais de la couleur. Coupez l'alimentation et contrôlez chaque fil avant tout branchement.</p>
   <div id="list"></div>
 </aside>
 </main>
@@ -59,17 +59,18 @@ const $=s=>document.querySelector(s);
 if(new URLSearchParams(location.search).has('diapo'))document.body.classList.add('diapo'); // ?diapo : plein cadre pour PowerPoint
 // Un objet par branchement. cote: G = entrée (pinces transparentes), D = cosses plates.
 const W=[
- {id:'g1j',b:1,cote:'G',nom:'Jaune (gros)',c:'#d8d02c',n:1,r:1.5,note:'Gaine imprimée. Part dans la gaine noire.'},
+ {id:'g1j',b:1,cote:'G',nom:'Jaune (gros)',c:'#d8d02c',n:1,r:1.5,f:'Masse',note:'Inscription MASSE lue sur le fil. Part dans la gaine noire.'},
  {id:'g1n',b:1,cote:'G',nom:'Noir (gros)',c:'#1d1d1f',n:1,r:1.5,note:'Ajouté ensuite. Passe hors de la gaine, avec le gros rouge.'},
  {id:'d1m',b:1,cote:'D',nom:'Marron',c:'#6d4632',n:1,r:1,note:'Cosse bleue.'},
  {id:'d1n',b:1,cote:'D',nom:'Noir fin',c:'#232022',n:1,r:.5,note:'Même cosse que le marron. Va au petit connecteur blanc.'},
- {id:'g2j',b:2,cote:'G',nom:'Jaune',c:'#d8d02c',n:1,r:1.1,note:'Gaine imprimée. Part dans la gaine noire.'},
- {id:'d2j',b:2,cote:'D',nom:'Jaune',c:'#d8d02c',n:4,r:.9,note:'Cosse jaune. 4 fils visibles, nombre à vérifier.'},
- {id:'g3b',b:3,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,note:'Part dans la gaine noire.'},
+ {id:'g2j',b:2,cote:'G',nom:'Jaune',c:'#d8d02c',n:1,r:1.1,f:'Masse spot',note:'Inscription MASSE lue sur le fil. Part dans la gaine noire.'},
+ {id:'d2n',b:2,cote:'D',nom:'Noir',c:'#1d1d1f',n:3,r:.9,f:'Masse HP',note:'Seconde cosse jaune, devant. 3 fils visibles, nombre à vérifier.'},
+ {id:'d2j',b:2,cote:'D',nom:'Jaune',c:'#d8d02c',n:4,r:.9,note:'Cosse jaune, en arrière. 4 fils visibles, nombre à vérifier.'},
+ {id:'g3b',b:3,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,f:'ECL2',note:'Inscription ECL2 lue sur le fil. Part dans la gaine noire.'},
  {id:'d3b',b:3,cote:'D',nom:'Bleu',c:'#3f63ad',n:3,r:.9,note:'Cosse jaune. Environ 3 fils, nombre à vérifier.'},
- {id:'g4b',b:4,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,note:'Part dans la gaine noire.'},
+ {id:'g4b',b:4,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,f:'ECL1',note:'Inscription ECL1 lue sur le fil. Part dans la gaine noire.'},
  {id:'d4r',b:4,cote:'D',nom:'Rouge-brun',c:'#a8442f',n:1,r:1,note:'Cosse bleue.'},
- {id:'g5b',b:5,cote:'G',nom:'Blanc (gros)',c:'#dddcd6',n:1,r:1.5,note:'Gaine imprimée. Part dans la gaine noire.'},
+ {id:'g5b',b:5,cote:'G',nom:'Blanc (gros)',c:'#dddcd6',n:1,r:1.5,f:'AUX',note:'Inscription AUX lue sur le fil. Part dans la gaine noire.'},
  {id:'g5r',b:5,cote:'G',nom:'Rouge (gros)',c:'#b3202a',n:1,r:1.5,note:'Ajouté ensuite. Passe hors de la gaine, avec le gros noir.'},
  {id:'d5r',b:5,cote:'D',nom:'Rouge',c:'#b02a30',n:1,r:1,note:'Cosse bleue, en arrière.'},
  {id:'d5v',b:5,cote:'D',nom:'Bleu',c:'#3f63ad',n:1,r:1,note:'Seconde cosse bleue, devant.'},
@@ -77,6 +78,7 @@ const W=[
 ];
 const KEY='bornier-fonctions-v1';let F={};try{F=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 let sel=null,showTags=true;
+const fn=w=>F[w.id]??w.f??''; // saisie du lecteur, sinon fonction connue
 const title=w=>w.nom+(w.n>1?' × '+w.n:'');
 
 // Liste
@@ -88,7 +90,7 @@ for(let b=1;b<=5;b++){
     const i=document.createElement('i');i.style.background=w.c;
     const t=document.createElement('button');t.type='button';t.textContent=title(w)+(w.cote==='G'?', à gauche':', à droite');t.onclick=()=>pick(w);
     const s=document.createElement('small');s.textContent=w.note;
-    const f=document.createElement('input');f.id='f-'+w.id;f.placeholder='À confirmer';f.value=F[w.id]||'';f.setAttribute('aria-label','Fonction du fil '+title(w)+', borne '+b);
+    const f=document.createElement('input');f.id='f-'+w.id;f.placeholder='À confirmer';f.value=fn(w);f.setAttribute('aria-label','Fonction du fil '+title(w)+', borne '+b);
     f.oninput=()=>{F[w.id]=f.value;try{localStorage.setItem(KEY,JSON.stringify(F))}catch(e){}label(w);ask()};
     d.append(i,t,s,f);list.append(d);
   }
@@ -100,7 +102,7 @@ for(const w of W){
   view.insertBefore(t,$('#bar'));w.tag=t;
   w.line=document.createElementNS('http://www.w3.org/2000/svg','polyline');w.line.setAttribute('fill','none');lead.append(w.line);label(w);
 }
-function label(w){w.tag.lastChild.textContent=(F[w.id]||'').trim()||'à confirmer'}
+function label(w){w.tag.lastChild.textContent=fn(w).trim()||'à confirmer'}
 let ask=()=>{};
 
 if(!window.THREE||!THREE.OrbitControls){$('#err').style.display='grid'}
@@ -143,7 +145,7 @@ for(let b=1;b<=5;b++){const y=py(b);
 // Cosses isolées
 const cosse=(y,z,c)=>{const m=mat(c,{roughness:.45});add(box(9.5,6.8,3.6),m,19.5,y,z);const k=add(new THREE.CylinderGeometry(2.3,3,6,24),m,27,y,z);k.rotation.z=-Math.PI/2;k.scale.z=.85};
 const BL='#28406f',JA='#d9cf1f';
-cosse(py(1),3.4,BL);cosse(py(2),3.4,JA);cosse(py(3),3.4,JA);cosse(py(4),3.4,BL);cosse(py(5),4.8,BL);cosse(py(5),-3.4,BL);
+cosse(py(1),3.4,BL);cosse(py(2),4.8,JA);cosse(py(2),-3.4,JA);cosse(py(3),3.4,JA);cosse(py(4),3.4,BL);cosse(py(5),4.8,BL);cosse(py(5),-3.4,BL);
 // Fils
 const hits=[];
 function tube(w,pts,r=w.r){const cv=new THREE.CatmullRomCurve3(pts.map(p=>V(...p)),false,'centripetal');
@@ -163,8 +165,11 @@ const off=(p,i,n,r)=>{const a=i/n*Math.PI*2;return[p[0],p[1]+Math.cos(a)*r,p[2]+
 const haut=[['d1m',3.4,0],['d3b',3.4,1],['d3b',3.4,2],['d3b',3.4,3],['d4r',3.4,4],['d5r',-3.4,5],['d5v',4.8,6]];
 haut.forEach(([id,z,i],k)=>{const w=G(id),y=py(w.b),j=id==='d3b'?(i-2)*1.1:0,q=off(T1,i,7,2);
   tube(w,[[27,y+j*.8,z],[33,y+j,z+.4],[48,y*.62+j*1.4+2,z+3+(k%3)*1.6],[62,y*.2+4,6+(k%3)],q,[92,q[1]-3,q[2]],[106,q[1]+4,q[2]-2],[114,q[1]+20,q[2]-5]])});
-for(let i=0;i<4;i++){const q=off(T2,i,4,1.5),j=(i-1.5)*1.1;tube(G('d2j'),[[27,10+j*.8,3.4],[33,10+j*1.3,4+i%2],[47,7+j*1.8,11+i%2],[64,-10+j,11],q,[94,q[1]-7,q[2]],[106,q[1]+4,q[2]],[111,q[1]+24,q[2]-3],[112,q[1]+46,q[2]-6]])}
+for(let i=0;i<4;i++){const q=off(T2,i,4,1.5),j=(i-1.5)*1.1;tube(G('d2j'),[[27,10+j*.8,-3.4],[33,10+j*1.3,-2.6+i%2],[47,7+j*1.8,11+i%2],[64,-10+j,11],q,[94,q[1]-7,q[2]],[106,q[1]+4,q[2]],[111,q[1]+24,q[2]-3],[112,q[1]+46,q[2]-6]])}
 const band=(p,r,rz)=>{const o=add(new THREE.CylinderGeometry(r,r,8,20),tape,...p);o.rotation.z=rz};
+// masse HP : fils noirs de la seconde cosse de la borne 2
+for(let i=0;i<3;i++){const o=[[0,1],[.87,-.5],[-.87,-.5]][i],q=(x,y,z,k)=>[x,y+o[0]*k,z+o[1]*k];tube(G('d2n'),[q(27,10,4.8,.9),q(34,11,6.5,1.1),q(43,12,9,1.2),q(58,15,13,1.2),q(74,20,13,1.1),q(92,28,10,1.1),q(112,36,6,1.1)])}
+band([75,20.4,13],2.7,Math.PI/2+.38);
 band(T1,3.5,Math.PI/2);band(T2,2.9,Math.PI/2+.75-1.35);
 // petit départ à deux fils fins
 tube(G('d1n'),[[27,21.4,3.4],[32,23,4.5],[38,19,12],[42,0,17],[50,-26,16],[52,-44,15],[43,-53,14],[35,-52,14]]);
