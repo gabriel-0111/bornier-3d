@@ -64,7 +64,7 @@ const W=[
  {id:'d1m',b:1,cote:'D',nom:'Marron',c:'#6d4632',n:1,r:1,note:'Cosse bleue.'},
  {id:'d1n',b:1,cote:'D',nom:'Noir fin',c:'#232022',n:1,r:.5,note:'Même cosse que le marron. Va au petit connecteur blanc.'},
  {id:'g2j',b:2,cote:'G',nom:'Jaune',c:'#d8d02c',n:1,r:1.1,f:'Masse spot',note:'Inscription MASSE lue sur le fil. Part dans la gaine noire.'},
- {id:'d2n',b:2,cote:'D',nom:'Noir',c:'#1d1d1f',n:3,r:.9,f:'Masse HP',note:'Seconde cosse jaune, devant. 3 fils visibles, nombre à vérifier.'},
+ {id:'d2n',b:2,cote:'D',nom:'Noir',c:'#1d1d1f',n:4,r:.9,f:'Masse HP',note:'Seconde cosse jaune, devant. 4 fils.'},
  {id:'d2j',b:2,cote:'D',nom:'Jaune',c:'#d8d02c',n:4,r:.9,note:'Cosse jaune, en arrière. 4 fils visibles, nombre à vérifier.'},
  {id:'g3b',b:3,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,f:'ECL2',note:'Inscription ECL2 lue sur le fil. Part dans la gaine noire.'},
  {id:'d3b',b:3,cote:'D',nom:'Bleu',c:'#3f63ad',n:3,r:.9,note:'Cosse jaune. Environ 3 fils, nombre à vérifier.'},
@@ -168,8 +168,8 @@ haut.forEach(([id,z,i],k)=>{const w=G(id),y=py(w.b),j=id==='d3b'?(i-2)*1.1:0,q=o
 for(let i=0;i<4;i++){const q=off(T2,i,4,1.5),j=(i-1.5)*1.1;tube(G('d2j'),[[27,10+j*.8,-3.4],[33,10+j*1.3,-2.6+i%2],[47,7+j*1.8,11+i%2],[64,-10+j,11],q,[94,q[1]-7,q[2]],[106,q[1]+4,q[2]],[111,q[1]+24,q[2]-3],[112,q[1]+46,q[2]-6]])}
 const band=(p,r,rz)=>{const o=add(new THREE.CylinderGeometry(r,r,8,20),tape,...p);o.rotation.z=rz};
 // masse HP : fils noirs de la seconde cosse de la borne 2
-for(let i=0;i<3;i++){const o=[[0,1],[.87,-.5],[-.87,-.5]][i],q=(x,y,z,k)=>[x,y+o[0]*k,z+o[1]*k];tube(G('d2n'),[q(27,10,4.8,.9),q(34,11,6.5,1.1),q(43,12,9,1.2),q(58,15,13,1.2),q(74,20,13,1.1),q(92,28,10,1.1),q(112,36,6,1.1)])}
-band([75,20.4,13],2.7,Math.PI/2+.38);
+for(let i=0;i<4;i++){const o=[[.85,.85],[.85,-.85],[-.85,.85],[-.85,-.85]][i],q=(x,y,z,k)=>[x,y+o[0]*k,z+o[1]*k];tube(G('d2n'),[q(27,10,4.8,.9),q(34,11,6.5,1.1),q(43,12,9,1.2),q(58,15,13,1.2),q(74,20,13,1.1),q(92,28,10,1.1),q(112,36,6,1.1)])}
+band([75,20.4,13],2.9,Math.PI/2+.38);
 band(T1,3.5,Math.PI/2);band(T2,2.9,Math.PI/2+.75-1.35);
 // petit départ à deux fils fins
 tube(G('d1n'),[[27,21.4,3.4],[32,23,4.5],[38,19,12],[42,0,17],[50,-26,16],[52,-44,15],[43,-53,14],[35,-52,14]]);
