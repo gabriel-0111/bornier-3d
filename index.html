@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bornier du panneau de commande</title>
+<meta name="claude:search" content="Modèle 3D interactif d'un bornier à 5 bornes avec ses fils branchés, dans leurs couleurs réelles. On le fait tourner, on zoome, on clique sur un fil pour l'isoler et on note à quoi il sert. Schéma de câblage, plan de branchement.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f7f7f4,#1f2221);--ink:light-dark(#1b1e1d,#f0f1ec);--soft:light-dark(#5a605d,#b0b6b1);--line:light-dark(#d5d7d1,#3b403e);--scene:light-dark(#b4b9b3,#5b625f);--tag:light-dark(#ffffff,#262a29);--key:#e3da2b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:100vh}
+#view{position:relative;background:var(--scene);overflow:hidden}
+#view canvas{display:block;touch-action:none;cursor:grab}
+#lead{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tag{position:absolute;left:0;top:0;background:var(--tag);color:var(--ink);border:0;border-left:6px solid;border-radius:3px;padding:3px 8px;font:600 13px/1.25 inherit;font-family:inherit;text-align:left;cursor:pointer;max-width:170px}
+.tag span{display:block;font-weight:400;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.off{opacity:.25}
+#bar{position:absolute;left:0;right:0;bottom:14px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:0 10px;pointer-events:none}
+#bar button{pointer-events:auto;min-height:44px;padding:0 16px;border:0;border-radius:4px;background:var(--tag);color:var(--ink);font:600 15px inherit;font-family:inherit;cursor:pointer}
+#bar button[aria-pressed=true]{background:var(--key);color:#1b1e1d}
+:focus-visible{outline:3px solid #2f6bd8;outline-offset:2px}
+aside{overflow-y:auto;padding:22px 20px 32px}
+h1{font-size:30px;line-height:1.08;margin:0 0 10px;letter-spacing:-.01em}
+aside p{margin:0 0 14px;color:var(--soft);font-size:15px}
+h2{font-size:17px;margin:20px 0 2px;padding-top:12px;border-top:2px solid var(--ink)}
+.w{display:grid;grid-template-columns:26px minmax(0,1fr);gap:2px 10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.w.on{background:color-mix(in srgb,var(--key) 28%,transparent);box-shadow:0 0 0 6px color-mix(in srgb,var(--key) 28%,transparent)}
+.w i{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+.w button{all:unset;cursor:pointer;font-weight:600}
+.w button:focus-visible{outline:3px solid #2f6bd8}
+.w small{grid-column:2;color:var(--soft);font-size:13px;line-height:1.35}
+.w input{grid-column:2;width:100%;min-height:44px;margin-top:6px;padding:0 10px;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--tag);border:1px solid var(--soft);border-radius:4px}
+#err{position:absolute;inset:0;display:none;place-content:center;padding:30px;text-align:center}
+@media(max-width:860px){main{display:block;height:auto}#view{height:72vh}.tag{max-width:118px;padding:2px 5px}aside{overflow:visible}}
+.diapo main{display:block}.diapo aside{display:none}.diapo #view{height:100vh}
+</style>
+</head>
+<body>
+<main>
+<section id="view" aria-label="Modèle 3D du bornier">
+  <svg id="lead" aria-hidden="true"></svg>
+  <div id="bar"></div>
+  <div id="err">La vue 3D n'a pas pu se charger. Vérifiez la connexion Internet, puis rechargez la page.</div>
+</section>
+<aside>
+  <h1>Bornier du panneau de commande</h1>
+  <p>Couleurs et branchements relevés sur la vidéo, à 24:12 et 25:36. Cliquez sur un fil pour l'isoler. Écrivez sa fonction : elle s'affiche sur le modèle et reste enregistrée dans ce navigateur.</p>
+  <p><b>Fonctions à confirmer.</b> Aucune n'a été déduite de la couleur. Coupez l'alimentation et contrôlez chaque fil avant tout branchement.</p>
+  <div id="list"></div>
+</aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+if(new URLSearchParams(location.search).has('diapo'))document.body.classList.add('diapo'); // ?diapo : plein cadre pour PowerPoint
+// Un objet par branchement. cote: G = entrée (pinces transparentes), D = cosses plates.
+const W=[
+ {id:'g1j',b:1,cote:'G',nom:'Jaune (gros)',c:'#d8d02c',n:1,r:1.5,note:'Gaine imprimée. Part dans la gaine noire.'},
+ {id:'g1n',b:1,cote:'G',nom:'Noir (gros)',c:'#1d1d1f',n:1,r:1.5,note:'Ajouté ensuite. Passe hors de la gaine, avec le gros rouge.'},
+ {id:'d1m',b:1,cote:'D',nom:'Marron',c:'#6d4632',n:1,r:1,note:'Cosse bleue.'},
+ {id:'d1n',b:1,cote:'D',nom:'Noir fin',c:'#232022',n:1,r:.5,note:'Même cosse que le marron. Va au petit connecteur blanc.'},
+ {id:'g2j',b:2,cote:'G',nom:'Jaune',c:'#d8d02c',n:1,r:1.1,note:'Gaine imprimée. Part dans la gaine noire.'},
+ {id:'d2j',b:2,cote:'D',nom:'Jaune',c:'#d8d02c',n:4,r:.9,note:'Cosse jaune. 4 fils visibles, nombre à vérifier.'},
+ {id:'g3b',b:3,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,note:'Part dans la gaine noire.'},
+ {id:'d3b',b:3,cote:'D',nom:'Bleu',c:'#3f63ad',n:3,r:.9,note:'Cosse jaune. Environ 3 fils, nombre à vérifier.'},
+ {id:'g4b',b:4,cote:'G',nom:'Blanc',c:'#eceae4',n:1,r:1.1,note:'Part dans la gaine noire.'},
+ {id:'d4r',b:4,cote:'D',nom:'Rouge-brun',c:'#a8442f',n:1,r:1,note:'Cosse bleue.'},
+ {id:'g5b',b:5,cote:'G',nom:'Blanc (gros)',c:'#dddcd6',n:1,r:1.5,note:'Gaine imprimée. Part dans la gaine noire.'},
+ {id:'g5r',b:5,cote:'G',nom:'Rouge (gros)',c:'#b3202a',n:1,r:1.5,note:'Ajouté ensuite. Passe hors de la gaine, avec le gros noir.'},
+ {id:'d5r',b:5,cote:'D',nom:'Rouge',c:'#b02a30',n:1,r:1,note:'Cosse bleue, en arrière.'},
+ {id:'d5v',b:5,cote:'D',nom:'Bleu',c:'#3f63ad',n:1,r:1,note:'Seconde cosse bleue, devant.'},
+ {id:'d5f',b:5,cote:'D',nom:'Rouge fin',c:'#b02a30',n:1,r:.5,note:'Arrivée sur la borne 5 probable, à vérifier. Va au petit connecteur blanc.'}
+];
+const KEY='bornier-fonctions-v1';let F={};try{F=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+let sel=null,showTags=true;
+const title=w=>w.nom+(w.n>1?' × '+w.n:'');
+
+// Liste
+const list=$('#list');
+for(let b=1;b<=5;b++){
+  const h=document.createElement('h2');h.textContent='Borne '+b;list.append(h);
+  for(const w of W.filter(w=>w.b===b)){
+    const d=document.createElement('div');d.className='w';w.row=d;
+    const i=document.createElement('i');i.style.background=w.c;
+    const t=document.createElement('button');t.type='button';t.textContent=title(w)+(w.cote==='G'?', à gauche':', à droite');t.onclick=()=>pick(w);
+    const s=document.createElement('small');s.textContent=w.note;
+    const f=document.createElement('input');f.id='f-'+w.id;f.placeholder='À confirmer';f.value=F[w.id]||'';f.setAttribute('aria-label','Fonction du fil '+title(w)+', borne '+b);
+    f.oninput=()=>{F[w.id]=f.value;try{localStorage.setItem(KEY,JSON.stringify(F))}catch(e){}label(w);ask()};
+    d.append(i,t,s,f);list.append(d);
+  }
+}
+const view=$('#view'),lead=$('#lead');
+for(const w of W){
+  const t=document.createElement('button');t.type='button';t.className='tag';t.style.borderColor=w.c;
+  t.append(document.createTextNode(w.b+' · '+title(w)),document.createElement('span'));t.onclick=()=>pick(w);
+  view.insertBefore(t,$('#bar'));w.tag=t;
+  w.line=document.createElementNS('http://www.w3.org/2000/svg','polyline');w.line.setAttribute('fill','none');lead.append(w.line);label(w);
+}
+function label(w){w.tag.lastChild.textContent=(F[w.id]||'').trim()||'à confirmer'}
+let ask=()=>{};
+
+if(!window.THREE||!THREE.OrbitControls){$('#err').style.display='grid'}
+else{
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),scene=new THREE.Scene();
+const ren=new THREE.WebGLRenderer({antialias:true,alpha:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+ren.outputEncoding=THREE.sRGBEncoding;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;view.prepend(ren.domElement);
+const cam=new THREE.PerspectiveCamera(32,1,1,2000),ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.minDistance=50;ctl.maxDistance=600;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f8a,.75));
+const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(-60,110,150);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-130,right:130,top:110,bottom:-110,near:20,far:420});sun.shadow.radius=4;sun.shadow.bias=-.0006;scene.add(sun);
+const back=new THREE.DirectionalLight(0xffffff,.35);back.position.set(60,-20,-120);scene.add(back);
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:new THREE.Color(c).convertSRGBToLinear(),roughness:.55,...o});
+const add=(g,m,x=0,y=0,z=0,sh=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;scene.add(o);return o};
+const box=(a,b,c)=>new THREE.BoxGeometry(a,b,c);
+const nylon=mat('#e6ebe6',{transparent:true,opacity:.86,roughness:.4}),clear=mat('#f4faf8',{transparent:true,opacity:.38,roughness:.15,depthWrite:false}),
+ steel=mat('#dfe7e7',{metalness:.12,roughness:.28}),dark=mat('#3a3d3c'),tape=mat('#19191b',{roughness:.7});
+nylon.name='nylon';steel.name='metal';
+const py=b=>30-10*b;            // hauteur de la borne b
+// Fond du coffre et tasseaux
+add(new THREE.PlaneGeometry(230,84),mat('#9da19c',{roughness:.95}),0,0,-13,false).userData.fond=1;
+for(const y of[44,-44])add(box(230,4,16),mat('#d9c9a4',{roughness:.9}),0,y,-5.5,false).userData.fond=1;
+// Corps du bornier
+add(box(38,52,7),nylon,3,0,-8.5);
+for(let i=0;i<6;i++){const f=new THREE.Shape();f.moveTo(-16,-5);f.lineTo(24,-5);f.lineTo(24,4);f.lineTo(19,8.5);f.lineTo(-12,8.5);f.lineTo(-16,5);f.closePath();
+  const g=new THREE.ExtrudeGeometry(f,{depth:1.3,bevelEnabled:false});g.rotateX(Math.PI/2);g.scale(1,1,-1);
+  // après rotation : profil dans le plan XZ, épaisseur selon Y
+  g.computeVertexNormals();const m=nylon.clone();m.side=THREE.DoubleSide;add(g,m,0,25-10*i+.65,0)}
+for(const s of[1,-1]){const e=new THREE.Shape();e.moveTo(-6,0);e.lineTo(12,0);e.lineTo(12,6);e.lineTo(8,10);e.lineTo(-2,10);e.lineTo(-6,6);e.closePath();
+  const h=new THREE.Path();h.absarc(3,5,2,0,Math.PI*2);e.holes.push(h);const g=new THREE.ExtrudeGeometry(e,{depth:3,bevelEnabled:false});
+  const m=nylon.clone();m.side=THREE.DoubleSide;const o=add(g,m,0,s*26,-12);o.scale.y=s}
+const sc=add(new THREE.CylinderGeometry(3.4,3.4,1.8,28),steel,3,-31,-8.2);sc.rotation.x=Math.PI/2;add(box(5,.9,.5),dark,3,-31,-7.2);add(box(.9,5,.5),dark,3,-31,-7.2);
+// Barrettes métalliques et pinces d'entrée
+const plate=()=>{const s=new THREE.Shape();s.moveTo(-9,-2.5);s.lineTo(-8.2,-3.1);s.lineTo(-1,-3.1);s.lineTo(-.4,-3.7);s.lineTo(8.4,-3.7);s.lineTo(9,-3.1);s.lineTo(17,-3.1);s.lineTo(17,3.1);s.lineTo(9,3.1);s.lineTo(8.4,3.7);s.lineTo(-.4,3.7);s.lineTo(-1,3.1);s.lineTo(-8.2,3.1);s.lineTo(-9,2.5);s.closePath();
+  for(const[x,r]of[[-5.5,.7],[4,1.9],[13,.7]]){const h=new THREE.Path();h.absarc(x,0,r,0,Math.PI*2);s.holes.push(h)}
+  return new THREE.ExtrudeGeometry(s,{depth:.8,bevelEnabled:false,curveSegments:20})};
+for(let b=1;b<=5;b++){const y=py(b);
+  add(plate(),steel,0,y,3);add(box(.8,6,4),steel,-9.2,y,1.4);add(box(30,5,1),steel,-2,y,-3.5);
+  add(box(12,8.4,11),clear,-22,y,-2,false);add(box(12.4,1.2,2.4),clear,-22,y+3.4,4,false);add(box(7,4.6,5),steel,-18,y,-2)}
+// Cosses isolées
+const cosse=(y,z,c)=>{const m=mat(c,{roughness:.45});add(box(9.5,6.8,3.6),m,19.5,y,z);const k=add(new THREE.CylinderGeometry(2.3,3,6,24),m,27,y,z);k.rotation.z=-Math.PI/2;k.scale.z=.85};
+const BL='#28406f',JA='#d9cf1f';
+cosse(py(1),3.4,BL);cosse(py(2),3.4,JA);cosse(py(3),3.4,JA);cosse(py(4),3.4,BL);cosse(py(5),4.8,BL);cosse(py(5),-3.4,BL);
+// Fils
+const hits=[];
+function tube(w,pts,r=w.r){const cv=new THREE.CatmullRomCurve3(pts.map(p=>V(...p)),false,'centripetal');
+  const m=mat(w.c,{roughness:.42,transparent:true});const o=add(new THREE.TubeGeometry(cv,110,r,12,false),m);o.userData.w=w;(w.mesh=w.mesh||[]).push(o);hits.push(o);w.curve=w.curve||cv;return cv}
+const G=id=>W.find(w=>w.id===id);
+// côté gauche : vers la gaine noire
+const sheath=[[-70,-62,9],[-66,-74,9],[-52,-90,9],[-30,-100,8]];
+const inG=(id,z0,a,dy)=>{const w=G(id),y=py(w.b);tube(w,[[-17,y,z0],[-28,y,z0],[-42,y+2+dy,z0+5],[-62+a*2,y*.55-10,8+a],[-73+a*3,-40,9+a*.6],[-70+a*1.3,-62,9+a*.5],[-66,-74,9]])};
+inG('g1j',-2,-1.2,1);inG('g2j',-2,-.3,0);inG('g3b',-2,.8,-1);inG('g4b',-2,1.6,-2);inG('g5b',-3.6,2.6,-2);
+tube(G('g1n'),[[-17,20,1.6],[-28,20.6,1.6],[-46,25,6],[-68,12,10],[-84,-16,11],[-90,-54,10],[-92,-100,9]]);
+tube(G('g5r'),[[-17,-20,1.2],[-28,-20,1.2],[-46,-18,10],[-68,-24,14],[-82,-42,13],[-86.5,-68,11],[-88,-100,10]]);
+add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(sheath.map(p=>V(...p))),80,4.4,18,false),tape);
+{const e=add(new THREE.SphereGeometry(4.35,20,14),tape,-30,-100,8);e.scale.x=.3;e.rotation.z=-.4}
+// côté droit : deux faisceaux
+const T1=[74,4,6],T2=[80,-22,8];
+const off=(p,i,n,r)=>{const a=i/n*Math.PI*2;return[p[0],p[1]+Math.cos(a)*r,p[2]+Math.sin(a)*r]};
+const haut=[['d1m',3.4,0],['d3b',3.4,1],['d3b',3.4,2],['d3b',3.4,3],['d4r',3.4,4],['d5r',-3.4,5],['d5v',4.8,6]];
+haut.forEach(([id,z,i],k)=>{const w=G(id),y=py(w.b),j=id==='d3b'?(i-2)*1.1:0,q=off(T1,i,7,2);
+  tube(w,[[27,y+j*.8,z],[33,y+j,z+.4],[48,y*.62+j*1.4+2,z+3+(k%3)*1.6],[62,y*.2+4,6+(k%3)],q,[92,q[1]-3,q[2]],[106,q[1]+4,q[2]-2],[114,q[1]+20,q[2]-5]])});
+for(let i=0;i<4;i++){const q=off(T2,i,4,1.5),j=(i-1.5)*1.1;tube(G('d2j'),[[27,10+j*.8,3.4],[33,10+j*1.3,4+i%2],[47,7+j*1.8,11+i%2],[64,-10+j,11],q,[94,q[1]-7,q[2]],[106,q[1]+4,q[2]],[111,q[1]+24,q[2]-3],[112,q[1]+46,q[2]-6]])}
+const band=(p,r,rz)=>{const o=add(new THREE.CylinderGeometry(r,r,8,20),tape,...p);o.rotation.z=rz};
+band(T1,3.5,Math.PI/2);band(T2,2.9,Math.PI/2+.75-1.35);
+// petit départ à deux fils fins
+tube(G('d1n'),[[27,21.4,3.4],[32,23,4.5],[38,19,12],[42,0,17],[50,-26,16],[52,-44,15],[43,-53,14],[35,-52,14]]);
+tube(G('d5f'),[[27,-18.4,-3.4],[31.5,-14,-1],[35,-6,8],[40,-8,17],[53,-26,18],[55,-46,16],[44,-56,14.5],[35,-54,14]]);
+add(box(6,5,4),mat('#f5f5f0'),32,-53,14);
+// Numéros de borne
+for(let b=1;b<=5;b++){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#1b1e1d';x.font='bold 52px Segoe UI,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(b,32,35);
+  const o=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true}));o.position.set(-13,py(b),5.2);scene.add(o)}
+
+// Rendu à la demande
+let due=false;ask=()=>{if(!due){due=true;requestAnimationFrame(draw)}};
+const p=V();
+function draw(){due=false;const w=view.clientWidth,h=view.clientHeight;ren.render(scene,cam);
+  const L=[],R=[];
+  for(const q of W){q.tag.hidden=!showTags;q.line.style.display=showTags?'':'none';p.copy(q.curve.getPoint(q.cote==='G'?.26:.17)).project(cam);q.x=(p.x+1)*w/2;q.y=(1-p.y)*h/2}
+  if(!showTags)return;
+  const mid=W.reduce((s,q)=>s+q.x,0)/W.length;for(const q of W)(q.x<mid?L:R).push(q);
+  for(const[S,left]of[[L,true],[R,false]]){S.sort((a,b)=>a.y-b.y);const top=12,bot=h-84,st=Math.min(52,(bot-top)/Math.max(S.length,1)),c=S.reduce((s,q)=>s+q.y,0)/(S.length||1);
+    let y=Math.max(top,Math.min(c-st*S.length/2,bot-st*S.length));
+    for(const q of S){const tw=q.tag.offsetWidth,x=left?10:w-10-tw;q.tag.style.transform=`translate(${x}px,${y}px)`;const ex=left?x+tw:x,ey=y+q.tag.offsetHeight/2;
+      q.line.setAttribute('points',`${ex},${ey} ${ex+(left?14:-14)},${ey} ${q.x},${q.y}`);q.line.setAttribute('stroke',getComputedStyle(view).color);q.line.setAttribute('stroke-width',sel===q?2.5:1);
+      const o=sel&&sel!==q;q.tag.classList.toggle('off',!!o);q.line.style.opacity=o?.08:.6;y+=st}}
+}
+const paint=()=>{for(const w of W){const o=!sel||sel===w;for(const m of w.mesh){m.material.opacity=o?1:.13;m.material.depthWrite=o;m.castShadow=o}}ask()};
+window.pick=pick;
+function size(){const w=view.clientWidth,h=view.clientHeight;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();ask()}
+let vue='face';
+const VUES={face:[0,0,1],gauche:[-.75,.18,.65],droite:[.75,.18,.65],dessus:[0,.8,.6],arriere:[0,.1,-1]};
+function go(n){vue=n;const c=V(8,-22,0),d=V(...VUES[n]).normalize(),k=Math.tan(cam.fov*Math.PI/360),D=Math.max(74/k,(view.clientWidth>600?152:128)/(k*cam.aspect));cam.position.copy(c).addScaledVector(d,Math.min(D,590));ctl.target.copy(c);ctl.update();ask()}
+ctl.addEventListener('change',()=>ask());
+const bar=$('#bar');
+for(const[n,t]of[['face','Face'],['gauche','Gauche'],['droite','Droite'],['dessus','Dessus'],['arriere','Arrière']]){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>go(n);bar.append(b)}
+const bt=document.createElement('button');bt.type='button';bt.textContent='Étiquettes';bt.setAttribute('aria-pressed','true');bt.onclick=()=>{showTags=!showTags;bt.setAttribute('aria-pressed',showTags);ask()};bar.append(bt);
+// Export .glb pour PowerPoint : avec le panneau gris, pour que les fils blancs restent visibles sur une diapositive blanche
+async function glb(){
+  if(!THREE.GLTFExporter)await new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js';s.onload=ok;s.onerror=ko;document.head.append(s)});
+  const g=new THREE.Group();g.name='Bornier';g.scale.setScalar(.001);
+  for(const o of scene.children){if(!o.isMesh)continue;const w=o.userData.w,c=new THREE.Mesh(o.geometry,o.material);
+    c.position.copy(o.position);c.quaternion.copy(o.quaternion);c.scale.copy(o.scale);
+    if(w){c.name='Borne '+w.b+' - '+w.nom;c.material=o.material.clone();Object.assign(c.material,{transparent:false,opacity:1,depthWrite:true})}
+    else if(o.material.isMeshBasicMaterial)c.material=new THREE.MeshStandardMaterial({map:o.material.map,transparent:true,roughness:.8});
+    else if(o.userData.fond||o.material.name){c.material=o.material.clone();if(o.userData.fond)c.material.side=THREE.DoubleSide;else c.material.color.multiplyScalar(o.material.name==='metal'?.5:.72)}
+    g.add(c)}
+  g.updateMatrixWorld(true);return new Promise(ok=>new THREE.GLTFExporter().parse(g,ok,{binary:true}))}
+window.exportGLB=glb;
+// Bouton réservé au fichier ouvert dans un navigateur : la page en ligne n'autorise pas ce format
+if(!window.claude&&top===self){const b=document.createElement('button');b.type='button';b.textContent='Télécharger (.glb)';
+  b.onclick=async()=>{b.disabled=true;try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await glb()],{type:'model/gltf-binary'}));a.download='bornier.glb';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}catch(x){b.textContent='Échec, vérifiez Internet'}b.disabled=false};bar.append(b)}
+// Clic sur un fil (sans confondre avec une rotation)
+let dn=null;const ray=new THREE.Raycaster();
+ren.domElement.addEventListener('pointerdown',e=>dn=[e.clientX,e.clientY]);
+ren.domElement.addEventListener('pointerup',e=>{if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;const r=ren.domElement.getBoundingClientRect();
+  ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);const h=ray.intersectObjects(hits)[0];if(h)pick(h.object.userData.w,true);else if(sel)pick(sel)});
+new ResizeObserver(()=>{size();go(vue)}).observe(view);
+window.paint3d=paint;size();go('face');
+}
+function pick(w,scroll){sel=sel===w?null:w;for(const q of W)q.row.classList.toggle('on',q===sel);
+  if(sel&&scroll&&innerWidth>860)sel.row.scrollIntoView({block:'center'});window.paint3d?.()}
+}
+</script>
+</body>
+</html>
